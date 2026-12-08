@@ -1,0 +1,191 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>검정고시 기출 출제</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<style>
+:root{--bg:#f7f7f5;--fg:#1c1c1a;--card:#fff;--ac:#2a62d9;--mu:#6b6b66;--bd:#dcdcd6;--ok:#1d8a4a;--no:#c4332b;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161615;--fg:#ecece8;--card:#212120;--ac:#7aa2ff;--mu:#9a9a93;--bd:#38382f;--ok:#4cc782;--no:#ff7a70;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#161615;--fg:#ecece8;--card:#212120;--ac:#7aa2ff;--mu:#9a9a93;--bd:#38382f;--ok:#4cc782;--no:#ff7a70;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 "Noto Sans KR","Malgun Gothic",system-ui,sans-serif}
+#app{max-width:1280px;margin:0 auto;padding:16px}h1{font-size:22px;margin:4px 0 16px}h2{font-size:17px;margin:18px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px}
+.sub{cursor:pointer;text-align:center;font-size:18px;font-weight:700}.sub small{display:block;font-weight:400;color:var(--mu);font-size:13px}
+button,select,input{font:inherit;color:inherit}button{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer}
+button.g{background:transparent;color:var(--fg);border:1px solid var(--bd)}button.on{background:var(--ac);color:#fff}
+select,input[type=number],input[type=text]{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:6px 8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.mu{color:var(--mu);font-size:14px}
+.chip{border:1px solid var(--bd);border-radius:99px;padding:3px 10px;font-size:14px;cursor:pointer;user-select:none}.chip.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+img.q{width:100%;max-width:100%;background:#fff;border:1px solid var(--bd);border-radius:8px}
+.opt{display:flex;gap:8px;margin:10px 0}.opt button{flex:1;font-size:18px;background:var(--card);color:var(--fg);border:1px solid var(--bd)}
+.opt button.ok{background:var(--ok);color:#fff}.opt button.no{background:var(--no);color:#fff}
+.ex{margin-top:10px;padding:12px 14px;border-radius:10px;background:var(--bg);border:1px solid var(--bd);line-height:1.6;font-size:15px}.ex .at{font-weight:700;color:var(--ok);font-size:16px}.ex .kt{color:var(--mu);margin:4px 0 6px}.ex ol{margin:6px 0 0;padding-left:20px}.ex li{margin:2px 0}.ex .wn{margin-top:6px;color:var(--no)}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--bd);padding:6px;text-align:left}
+.ov{overflow-x:auto}.gq{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--zw,440px)),1fr))}.pv{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+#sheet{display:none}.sheet-q{break-inside:avoid;margin-bottom:10px}
+@media print{body>#app{display:none}#sheet{display:block;background:#fff;color:#000}#sheet .cols{columns:2;column-gap:20px}.pb{break-before:page}}
+.tb{display:flex;gap:8px;align-items:center;justify-content:flex-end;min-height:36px}.auth{max-width:380px;margin:8px 0}.auth input{width:100%;margin:4px 0}.er{color:var(--no);font-size:14px}
+</style></head><body><div id="app"></div><div id="sheet"></div>
+<script>
+const CAT={
+수학:{"다항식":["다항식","항등식","나머지","인수분해","조립제법"],"방정식과 부등식":["방정식","부등식","연립"],"복소수":["복소수","켤레","허수"],"함수":["함수","이차함수","최솟값","최댓값","역함수","합성","유리함수","무리함수","그래프"],"좌표와 도형":["좌표","직선","원의","대칭이동","평행이동","내분","거리","원점"],"집합과 명제":["집합","명제","조건","진리집합","필요","충분"],"경우의 수":["경우의 수","순열","조합","택하여","선택하는"]},
+국어:{"화법·작문":["대화","말하기","개요","초고","고쳐쓰기","작문"],"문법":["발음","높임","맞춤법","시제","음운","발화시"],"국어사":["중세 국어","훈민정음","아래 아","이어 적기","언해"],"문학":["시조","화자","소설","시어","인물","허생","작품","시적"],"독서":["윗글","글쓴이","필자","주장","연결어","문맥","일치"]},
+영어:{"어휘":["밑줄 친 부분의 뜻","공통으로","의미 관계"],"문법":["어법"],"의사소통":["대화","A:","A :","심정","장소"],"독해":["글의","주제","일치","빈칸","목적","순서"]},
+사회:{"지리":["기후","지도","문화권","자연재해","지형","분쟁","인구","자원"],"일반사회":["헌법","기본권","국가","정치","시민","인권","문화 변동","사회"],"경제":["경제","소비","시장","자본","재화","금융","기업","합리적"],"윤리":["정의","윤리","공동체","도덕"]},
+과학:{"물리":["충격량","열기관","자유 낙하","전자기","속력","가속도","열효율","초전도"],"화학":["원소","화학","이온","결합","산화","환원","염기","주기율"],"생명과학":["세포","DNA","RNA","효소","생태계","생물","유전","광합성"],"지구과학":["지구","화석","판","빅뱅","별","지층","대기","규산염"]},
+한국사:{"선사 시대와 고대 국가":["고조선","삼국","신라","백제","고구려","가야","발해","청동기","구석기"],"고려 시대":["고려","무신","몽골","팔만대장경","광종"],"조선 시대":["조선","세종","정조","임진왜란","병자호란","경국대전","대동법"],"근대 사회의 전개":["흥선","강화도","갑신정변","동학","갑오","을미","대한 제국","신미양요","척화비"],"일제 강점기와 민족 운동":["일제","3․1","임시 정부","의열단","무단","문화 통치","의병","한인 애국단"],"현대 사회의 발전":["광복","6․25","4․19","유신","민주화","새마을","신탁","호헌"]},
+도덕:{"윤리학과 도덕적 탐구":["실천 윤리","덕 윤리","의무론","도덕적 탐구"],"동양 윤리 사상":["유교","불교","도가","공자","맹자","장자","노자","석가모니","정약용"],"서양 윤리 사상":["칸트","아리스토텔레스","밀","벤담","싱어","공리주의","데카르트"],"사회 정의와 국가":["정의","국가","롤스","노직","시민 불복종","사형"],"삶과 죽음 및 생명 윤리":["죽음","안락사","낙태","생명","복제"],"과학·정보·환경 윤리":["과학 기술","정보","환경","동물","요나스","저작권","잊힐"],"문화와 예술 윤리":["예술","대중문화","소비","종교"],"평화와 공동체 윤리":["평화","통일","분쟁","갈등","다문화","국제","원조","갈퉁"]},
+체육:{"건강과 체력 관리":["건강","체력","PAPS","심폐","근력","순발력"],"운동 처방과 여가 활동":["운동 처방","여가","요가","클라이밍","운동 강도"],"육상":["육상","달리기","높이뛰기","멀리뛰기","창던지기","허들","포환"],"체조":["체조","도마","철봉","평행봉","평균대","리듬"],"수상 스포츠":["수영","영법","배영","접영","크롤","평영"],"투기 스포츠":["씨름","태권도","유도","검도","레슬링"],"구기 스포츠":["축구","농구","배구","야구","배드민턴","탁구","핸드볼","골프","볼링","테니스"],"무용과 표현 활동":["무용","민속춤","발레","댄스","표현"],"스포츠 안전과 응급 처치":["안전","응급","상해","하임리히","경련","탈구","골절"]}
+};
+const SUBS=["국어","수학","영어","사회","과학","한국사","도덕","체육"],A=document.getElementById('app'),$=s=>document.querySelector(s);
+
+const FILES={수학:'math',사회:'society',국어:'korean',영어:'english',과학:'science',한국사:'history',도덕:'ethics',체육:'pe'};
+const CFG=window.CONFIG||{};
+const SB=(CFG.SUPABASE_URL&&CFG.SUPABASE_ANON_KEY&&window.supabase)?window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY):null;
+let USER=null,Q=[],S={subj:null,tab:'solve',kind:'',cats:[],n:10,quiz:null,prev:null,msg:'',login:0,amsg:''};
+const nick=()=>USER?((USER.user_metadata&&USER.user_metadata.nickname)||(USER.email||'').split('@')[0]):'';
+const isAdmin=()=>!!(USER&&CFG.ADMIN_EMAIL&&(USER.email||'').toLowerCase()===CFG.ADMIN_EMAIL.toLowerCase());
+const shuf=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
+const classify=(subj,t)=>{let b='',m=0;for(const[c,ks]of Object.entries(CAT[subj])){const h=ks.filter(k=>t.includes(k)).length;if(h>m){m=h;b=c}}return b||Object.keys(CAT[subj])[0]};
+const pool=()=>Q.filter(q=>q.subj===S.subj&&(!S.kind||q.kind===S.kind)&&(!S.cats.length||S.cats.includes(q.cat)));
+const cnt=s=>Q.filter(q=>q.subj===s).length;
+
+async function loadData(){await Promise.all(SUBS.map(async s=>{try{const r=await fetch('data/'+FILES[s]+'.json',{cache:'no-cache'});if(!r.ok)return;const d=await r.json();Q.push(...d.q);PG.push(...(d.pg||[]))}catch(e){}}))}
+(async()=>{render();
+if(SB){try{const{data}=await SB.auth.getSession();USER=data.session?data.session.user:null}catch(e){}SB.auth.onAuthStateChange((_e,s)=>{USER=s?s.user:null;if(!S.quiz&&!S.prev)render()})}
+await loadData();render()})();
+
+function filters(){const cs=Object.keys(CAT[S.subj]);return `<div class="row"><select id="fk"><option value="">검정고시+모의고사</option><option ${S.kind=='검정고시'?'selected':''}>검정고시</option><option ${S.kind=='모의고사'?'selected':''}>모의고사</option></select>
+<label class="mu">문항 수 <input type="number" id="fn" min="1" max="60" value="${S.n}" style="width:70px"></label></div>
+<div class="row">${cs.map(c=>`<span class="chip ${S.cats.includes(c)?'on':''}" data-c="${c}">${c}</span>`).join('')}</div>
+<div class="mu">조건에 맞는 문제 ${pool().length}개 (유형을 고르지 않으면 전체)</div>`}
+function bind(){const k=$('#fk');if(k)k.onchange=()=>{S.kind=k.value;render()};const n=$('#fn');if(n)n.onchange=()=>{S.n=Math.max(1,+n.value||10)};
+document.querySelectorAll('.chip[data-c]').forEach(e=>e.onclick=()=>{const c=e.dataset.c;S.cats=S.cats.includes(c)?S.cats.filter(x=>x!=c):[...S.cats,c];render()})}
+let PG=[];
+
+function topbar(){return `<div class="tb">${USER?`<span class="mu">${esc(nick())} 님</span><button class="g" id="lo">로그아웃</button>`:SB?`<button class="g" id="li">로그인 / 가입</button>`:'<span class="mu">로그인 미설정</span>'}</div>`+(S.login&&!USER&&SB?authView():'')}
+function authView(){return `<div class="card auth"><b>로그인</b><input type="text" id="ae" placeholder="이메일" autocomplete="email"><input type="password" id="ap" placeholder="비밀번호 (6자 이상)" autocomplete="current-password"><input type="text" id="an" placeholder="닉네임 (가입할 때만, 랭킹에 표시)" maxlength="12"><div class="row"><button id="ain">로그인</button><button class="g" id="aup">가입하기</button></div><div class="er" id="am">${esc(S.amsg)}</div></div>`}
+function topBind(){const li=$('#li');if(li)li.onclick=()=>{S.login=!S.login;S.amsg='';render()};const lo=$('#lo');if(lo)lo.onclick=async()=>{await SB.auth.signOut();USER=null;render()};
+const am=t=>{S.amsg=t;const e=$('#am');if(e)e.textContent=t};
+const v=()=>({email:$('#ae').value.trim(),password:$('#ap').value});
+if($('#ain'))$('#ain').onclick=async()=>{const{error}=await SB.auth.signInWithPassword(v());if(error)am('로그인 실패: 이메일/비밀번호를 확인하세요.');else{S.login=0}};
+if($('#aup'))$('#aup').onclick=async()=>{const nn=$('#an').value.trim();if(!nn)return am('닉네임을 입력하세요.');const{data,error}=await SB.auth.signUp({...v(),options:{data:{nickname:nn}}});if(error)am('가입 실패: '+error.message);else if(!data.session)am('가입 메일을 보냈습니다. 메일의 링크를 누른 뒤 로그인하세요.');else S.login=0}}
+
+
+function render(){
+if(!S.subj&&S.upl){A.innerHTML=topbar()+`<div class="row"><button class="g" id="bk">← 과목 선택</button><h1 style="margin:0">문제 추가 (관리자)</h1></div>`+upView()+`<p class="mu" id="msg">${S.msg}</p>`;$('#bk').onclick=()=>{S.upl=0;S.prev=null;S.msg='';render()};topBind();upBind();return}
+if(!S.subj){A.innerHTML=topbar()+`<h1>검정고시 기출 출제</h1><div class="mu">과목을 선택하세요.</div>${isAdmin()?'<div class="row"><button id="upb">문제 추가 (관리자 전용)</button></div>':''}<div class="grid" style="margin-top:12px">${SUBS.map(s=>`<div class="card sub" data-s="${s}">${s}<small>${cnt(s)}문항</small></div>`).join('')}</div>
+<h2>전체 랭킹</h2><div id="rk" class="card mu">불러오는 중…</div>${SB&&!USER?'<p class="mu">로그인하면 푼 결과가 랭킹에 쌓입니다. (로그인 없이도 풀 수 있어요)</p>':''}`;
+topBind();$('#upb')&&($('#upb').onclick=()=>{S.upl=1;S.msg='';render()});A.querySelectorAll('.sub').forEach(e=>e.onclick=()=>{S.subj=e.dataset.s;S.tab='solve';S.cats=[];render()});rank('#rk');return}
+const tabs=[['solve','풀기'],['sheet','문제집 인쇄'],['rank','랭킹']];
+let h=topbar()+`<div class="row"><button class="g" id="bk">← 과목 선택</button><h1 style="margin:0">${S.subj}</h1></div><div class="row">${tabs.map(t=>`<button class="${S.tab==t[0]?'on':'g'}" data-t="${t[0]}">${t[1]}</button>`).join('')}</div>`;
+if(S.tab=='solve')h+=S.quiz?quizView():filters()+`<div class="row"><button id="go">문제 풀기 시작</button></div>`;
+else if(S.tab=='sheet')h+=filters()+`<div class="row"><button id="dl">PDF 문제집 다운로드</button><button class="g" id="mk">바로 인쇄</button></div><div class="mu">여러 시험(연도·회차)의 문제를 무작위로 섞어 한 권으로 만듭니다. 마지막 쪽에 정답이 붙습니다. 지문 묶음은 지문과 함께 들어갑니다.</div>`;
+else if(S.tab=='rank')h+=`<div id="rk" class="card mu">불러오는 중…</div>`;
+A.innerHTML=h+`<p class="mu" id="msg">${S.msg}</p>`;
+topBind();$('#bk').onclick=()=>{S.subj=null;S.quiz=null;S.prev=null;render()};
+A.querySelectorAll('[data-t]').forEach(e=>e.onclick=()=>{S.tab=e.dataset.t;S.quiz=null;S.msg='';render()});
+bind();if($('#go'))$('#go').onclick=start;if($('#mk'))$('#mk').onclick=mkSheet;if($('#dl'))$('#dl').onclick=dlSheet;if(S.tab=='rank')rank('#rk');if(S.quiz)qBind()}
+
+function units(n){const ps=shuf(pool()),us=[],seen={};let c=0;
+for(const q of ps){if(c>=n)break;if(q.g){const k=[q.kind,q.exam,q.subj,q.g].join('|');if(seen[k])continue;seen[k]=1;const qs=Q.filter(x=>x.subj===q.subj&&x.kind===q.kind&&x.exam===q.exam&&x.g===q.g).sort((a,b)=>a.no-b.no),[a,b]=q.g.split('-');us.push({pg:PG.find(p=>p.subj===q.subj&&p.kind===q.kind&&p.exam===q.exam&&p.a==a&&p.b==b),qs});c+=qs.length}else{us.push({qs:[q]});c++}}return us}
+function start(){const u=units(S.n);if(!u.length){S.msg='조건에 맞는 문제가 없습니다.';return render()}S.quiz={u,q:u.flatMap(x=>x.qs),i:0,c:0,a:{}};S.msg='';render()}
+const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/&lt;(\/?)b&gt;/g,'<$1b>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+function exBox(q){const e=q.ex;if(!e||typeof e!=='object')return '';return `<div class="ex"><div class="at">정답 ${q.ans?'①②③④'[q.ans-1]+' ':''}${esc(e.a)}</div><div class="kt">${esc(e.t)} · ${esc(e.k)}</div><ol>${(e.s||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>${e.w?`<div class="wn">${esc(e.w)}</div>`:''}</div>`}
+function quizView(){const z=S.quiz;if(z.i>=z.u.length)return `<div class="card"><h2>결과: ${z.c} / ${z.q.length}</h2><div class="row"><button id="again">다시 풀기</button><button class="g" id="end">끝내기</button></div></div>`;
+const u=z.u[z.i],done=u.qs.every(q=>z.a[q.no]);
+return `<div style="--zw:${S.zw||600}px"><div class="row"><span class="mu">${z.i+1} / ${z.u.length} · ${u.qs[0].exam}</span><span class="mu">문제 크기</span>${[[380,'보통'],[600,'크게'],[800,'아주 크게']].map(a=>`<button class="${(S.zw||600)==a[0]?'on':'g'}" data-zw="${a[0]}">${a[1]}</button>`).join('')}</div>${u.pg?`<div style="max-width:calc(var(--zw)*1.5)"><div class="mu">[${u.pg.a}～${u.pg.b} 참고 자료]</div><img class="q" src="${U(u.pg.img)}" alt=""></div>`:''}<div class="gq" style="margin-top:10px;max-width:calc(var(--zw)*${u.qs.length>1?u.qs.length*1.1:1.4})">${u.qs.map(q=>`<div class="card"><div class="mu">${q.no}번 · ${q.cat}</div><img class="q" src="${U(q.img)}" alt=""><div class="opt">${[1,2,3,4].map(n=>`<button data-q="${q.no}" data-o="${n}" class="${z.a[q.no]?(n==q.ans?'ok':n==z.a[q.no]?'no':''):''}">${'①②③④'[n-1]}</button>`).join('')}</div>${z.a[q.no]&&!q.ans?'<div class="mu">정답 미등록</div>':''}${z.a[q.no]?exBox(q):''}</div>`).join('')}</div>${done?'<div class="row"><button id="nx">다음</button></div>':''}</div>`}
+function qBind(){const z=S.quiz;A.querySelectorAll('[data-zw]').forEach(b=>b.onclick=()=>{S.zw=+b.dataset.zw;render()});$('#again')&&($('#again').onclick=start);$('#end')&&($('#end').onclick=()=>{S.quiz=null;render()});
+if(z.i<z.u.length)A.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const no=+b.dataset.q;if(z.a[no])return;const q=z.u[z.i].qs.find(x=>x.no==no);z.a[no]=+b.dataset.o;if(q.ans&&z.a[no]==q.ans)z.c++;render()});
+$('#nx')&&($('#nx').onclick=()=>{z.i++;z.a={};if(z.i>=z.u.length)saveRank(z);render()})}
+
+async function saveRank(z){try{if(!SB||!USER)return;const n=z.q.filter(x=>x.ans).length;if(!n)return;await SB.rpc('add_score',{dn:Math.min(n,100),dc:Math.min(z.c,n)})}catch(e){}}
+async function rank(sel){const el=$(sel);if(!el)return;if(!SB){el.textContent='로그인/랭킹이 설정되지 않았습니다. (config.js)';return}
+try{const{data,error}=await SB.from('rank').select('name,n,c').order('c',{ascending:false}).limit(10);if(error)throw error;if(!data.length){el.textContent='아직 기록이 없습니다. 로그인하고 문제를 풀면 랭킹에 반영됩니다.';return}
+el.className='card ov';el.innerHTML=`<table><tr><th>순위</th><th>이름</th><th>정답</th><th>푼 문제</th></tr>${data.map((v,i)=>`<tr><td>${i+1}</td><td>${esc(v.name||'익명')}</td><td>${v.c}</td><td>${v.n}</td></tr>`).join('')}</table>`}catch(e){el.textContent='랭킹을 불러오지 못했습니다.'}}
+
+function mkPdf(pages){const enc=new TextEncoder(),parts=[],off=[];let len=0;const put=b=>{const u=typeof b=='string'?enc.encode(b):b;parts.push(u);len+=u.length};
+put('%PDF-1.4\n');const n=pages.length,obj=(id,f)=>{off[id]=len;put(id+' 0 obj\n');f();put('\nendobj\n')};
+obj(1,()=>put('<</Type/Catalog/Pages 2 0 R>>'));obj(2,()=>put(`<</Type/Pages/Count ${n}/Kids[${pages.map((_,i)=>(3+i*3)+' 0 R').join(' ')}]>>`));
+pages.forEach((p,i)=>{const a=3+i*3,c='q 595 0 0 842 0 0 cm /I Do Q';
+obj(a,()=>put(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</XObject<</I ${a+2} 0 R>>>>/Contents ${a+1} 0 R>>`));
+obj(a+1,()=>put(`<</Length ${c.length}>>stream\n${c}\nendstream`));
+obj(a+2,()=>{put(`<</Type/XObject/Subtype/Image/Width ${p.w}/Height ${p.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${p.jpg.length}>>stream\n`);put(p.jpg);put('\nendstream')})});
+const xr=len,tot=3+n*3;put(`xref\n0 ${tot}\n0000000000 65535 f \n`);for(let i=1;i<tot;i++)put(String(off[i]).padStart(10,'0')+' 00000 n \n');
+put(`trailer\n<</Size ${tot}/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`);return new Blob(parts,{type:'application/pdf'})}
+const loadImg=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('이미지를 불러오지 못했습니다'));i.src=src});
+
+function dlBlob(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
+async function dlSheet(){const u=units(S.n);if(!u.length){S.msg='조건에 맞는 문제가 없습니다.';return render()}
+say('PDF 만드는 중… 이미지를 불러옵니다');
+
+try{const W=1240,H=1754,M=80,G=40,CW=(W-2*M-G)/2,pages=[],F='"Malgun Gothic","Noto Sans KR",sans-serif';let g,col,y;
+const np=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#000';col=0;y=M;pages.push(c)},nc=()=>{if(col==0){col=1;y=M}else np()};
+np();g.font='bold 34px '+F;g.fillText(S.subj+' 문제집',M,M+10);y=M+60;
+const put=async(label,src)=>{const im=await loadImg(src);let w=CW,h=im.naturalHeight*w/im.naturalWidth;if(h+36>H-2*M){h=H-2*M-36;w=im.naturalWidth*h/im.naturalHeight}
+if(h+36>H-M-y)nc();g.font='bold 24px '+F;g.fillStyle='#000';g.fillText(label,M+col*(CW+G),y+22);g.drawImage(im,M+col*(CW+G),y+30,w,h);y+=h+50};
+let k=0;const ans=[];for(const x of u){if(x.pg)await put(`[${x.pg.a}～${x.pg.b} 참고 자료]`,U(x.pg.img));for(const q of x.qs){k++;ans.push(q.ans);await put(k+'번',U(q.img))}}
+np();g.font='bold 34px '+F;g.fillText(S.subj+' 정답',M,M+10);g.font='28px '+F;ans.forEach((a,i)=>g.fillText(`${i+1}번  ${a?'①②③④'[a-1]:'-'}`,M+(i%5)*210,M+90+Math.floor(i/5)*50));
+const ps=[];for(const c of pages){const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));ps.push({w:W,h:H,jpg:new Uint8Array(await b.arrayBuffer())})}
+dlBlob(S.subj+'_문제집.pdf',mkPdf(ps));say(`PDF를 저장했습니다. (${k}문항, ${ps.length}쪽)`)}catch(e){say('PDF 만들기 실패: '+(e&&(e.message||e.code)))}}
+function mkSheet(){const u=units(S.n);if(!u.length){S.msg='조건에 맞는 문제가 없습니다.';return render()}let k=0;const ans=[];
+$('#sheet').innerHTML=`<h2>${S.subj} 문제집</h2><div class="cols">`+u.map(x=>`<div class="sheet-q">${x.pg?`<div><b>[${x.pg.a}～${x.pg.b} 참고 자료]</b><img src="${U(x.pg.img)}" style="width:100%"></div>`:''}${x.qs.map(q=>{k++;ans.push(q.ans);return `<div style="margin-top:6px"><b>${k}번</b><br><img src="${U(q.img)}" style="width:100%"></div>`}).join('')}</div>`).join('')+`</div><div class="pb"><h2>${S.subj} 정답</h2><p>${ans.map((a,i)=>`${i+1}번 ${a?'①②③④'[a-1]:'-'}`).join(' &nbsp; ')}</p></div>`;
+setTimeout(()=>window.print(),400)}
+
+const sleep=ms=>new Promise(r=>setTimeout(r,ms)),U=v=>v||'';
+const DIR={국어:'korean',수학:'math',영어:'english',사회:'society',과학:'science',한국사:'history',도덕:'ethics',체육:'pe'};
+const SJ=["국어","수학","영어","사회","과학","한국사","도덕","체육"],lab=n=>{const y=(n.match(/20\d\d/)||[''])[0],r=(n.match(/(\d)(?:차|회)/)||[,''])[1];return y?`${y}년 ${r}회`:n.replace(/\.pdf$/i,'')},subOf=n=>SJ.find(s=>n.includes(s));
+const exKey=e=>e.kind=='검정고시'?e.exam.replace(/년\s*/,'_').replace(/회/,'').replace(/\s/g,''):'m_'+e.exam.replace(/[^0-9A-Za-z가-힣]+/g,'_');
+
+
+function upView(){const b=S.prev,e=b&&b[S.open];return `<div class="card"><div class="row"><select id="uk"><option>검정고시</option><option>모의고사</option></select><input type="file" id="uf" accept="application/pdf" multiple></div><div class="mu">문제지 PDF와 정답표 PDF를 한꺼번에 선택하세요. 파일 이름에 과목(국어, 수학 등)과 연도·회차가 들어 있으면 자동으로 분류하고, 정답표(이름에 “정답” 포함)는 자동으로 읽어 연결합니다. 확인이 끝나면 ZIP으로 내려받아 저장소(repo)에 덮어 올리면 됩니다.</div></div>
+${b?`<div class="card ov"><table><tr><th>시험</th><th>과목</th><th>문항</th><th>정답</th><th>지문</th><th></th></tr>${b.map((x,i)=>`<tr><td>${x.exam}</td><td>${x.subj}</td><td>${x.items.length}</td><td>${x.items.filter(y=>y.ans).length}</td><td>${(x.pgs||[]).map(g=>g.a+'-'+g.b).join(', ')||'-'}</td><td><button class="g" data-v="${i}">확인</button></td></tr>`).join('')}</table></div><div class="row"><button id="sv">ZIP 내려받기</button></div>`:''}
+${e?`<h2>${e.exam} ${e.subj}</h2><div class="row"><input type="text" id="ab" placeholder="정답 한꺼번에 입력 (예: 2 3 1 4 …)" style="flex:1;min-width:200px"><button class="g" id="abb">적용</button></div>${(e.pgs||[]).map(g=>`<div class="mu">[${g.a}～${g.b} 참고 자료]</div><img class="q" src="${g.url||(g.url=URL.createObjectURL(g.blob))}" alt="">`).join('')}<div class="pv">${e.items.map((x,i)=>`<div class="card"><img class="q" src="${x.url||(x.url=URL.createObjectURL(x.blob))}" alt=""><div class="row"><b>${x.no}번</b><select data-ci="${i}">${Object.keys(CAT[e.subj]).map(c=>`<option ${c==x.cat?'selected':''}>${c}</option>`).join('')}</select><select data-ai="${i}"><option value="0">정답?</option>${[1,2,3,4].map(n=>`<option value="${n}" ${x.ans==n?'selected':''}>${'①②③④'[n-1]}</option>`).join('')}</select></div></div>`).join('')}</div>`:''}`}
+
+function upBind(){const f=$('#uf');if(f)f.onchange=()=>parseAll([...f.files]);const e=S.prev&&S.prev[S.open];document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{S.open=+b.dataset.v;render()});
+document.querySelectorAll('[data-ci]').forEach(s=>s.onchange=()=>e.items[+s.dataset.ci].cat=s.value);document.querySelectorAll('[data-ai]').forEach(s=>s.onchange=()=>e.items[+s.dataset.ai].ans=+s.value);$('#abb')&&($('#abb').onclick=()=>{const v=($('#ab').value.match(/[1-4]/g)||[]).map(Number);e.items.forEach((x,i)=>x.ans=v[i]||x.ans);render()});if($('#sv'))$('#sv').onclick=saveAll}
+function say(t){S.msg=t;const m=$('#msg');if(m)m.textContent=t}
+async function parseAll(files){const kind=$('#uk').value,ans={},skip=[];S.prev=[];S.open=-1;
+for(const f of files){say('분석 중… '+f.name);try{const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;
+if(/정답/.test(f.name))await readAns(pdf,lab(f.name),ans);else{const sj=subOf(f.name);if(!sj){skip.push(f.name);continue}const r=await cut(pdf,sj);S.prev.push({kind,exam:lab(f.name),subj:sj,items:r.items,pgs:r.pgs})}}catch(e){skip.push(f.name)}}
+S.prev.forEach(e=>{const a=ans[e.exam+'|'+e.subj]||{};e.items.forEach(x=>x.ans=a[x.no]||0)});
+S.msg=(ans.log?'정답표에서 읽음: '+ans.log.join(', ')+'. ':files.some(f=>/정답/.test(f.name))?'정답표에서 정답을 읽지 못했습니다. ':'')+(S.prev.length?'':'문제지를 찾지 못했습니다. ')+(skip.length?'읽지 못한 파일: '+skip.join(', '):'');render()}
+async function readAns(pdf,ex,ans){const ci=c=>'①②③④'.indexOf(c)+1||'❶❷❸❹'.indexOf(c)+1;for(let p=1;p<=pdf.numPages;p++){const it=(await(await pdf.getPage(p)).getTextContent()).items.map(i=>({s:i.str,x:i.transform[4],y:i.transform[5]})).sort((a,b)=>b.y-a.y),ls=[];
+it.forEach(i=>{const c=ls[ls.length-1];if(c&&Math.abs(i.y-c.y)<4)c.r.push(i);else ls.push({y:i.y,r:[i]})});
+const txt=ls.map(c=>c.r.sort((a,b)=>a.x-b.x).map(i=>i.s).join(' ')),m=txt.join('').replace(/\s/g,'').match(/(국어|수학|영어|사회|과학|한국사|도덕|체육)정답표/);if(!m)continue;
+const k=ex+'|'+m[1],a=ans[k]=ans[k]||{};txt.forEach(t=>[...t.matchAll(/(\d{1,2})\s*([①②③④❶❷❸❹])/g)].forEach(r=>a[+r[1]]=ci(r[2])));(ans.log=ans.log||[]).push(m[1]+' '+Object.keys(a).length)}}
+const stack=async ps=>{const w=Math.max(...ps.map(x=>x.c.width)),c=document.createElement('canvas');c.width=w;c.height=ps.reduce((s,x)=>s+x.c.height,0);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,c.height);let y=0;ps.forEach(x=>{g.drawImage(x.c,0,y);y+=x.c.height});return new Promise(r=>c.toBlob(r,'image/jpeg',.7))};
+async function cut(pdf,sj){const P=[];let last={k:'x'},lastN=0;
+for(let p=1;p<=pdf.numPages;p++){const pg=await pdf.getPage(p),vp=pg.getViewport({scale:2}),W=vp.width,H=vp.height,cv=document.createElement('canvas');cv.width=W;cv.height=H;await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
+const it=(await pg.getTextContent()).items.map(i=>{const[x,y]=vp.convertToViewportPoint(i.transform[4],i.transform[5]);return{s:i.str.trim(),x,y}}),T=H*.08,B=H*.95;
+for(const[x0,x1]of[[0,W/2],[W/2,W]]){const ci=it.filter(i=>i.x>=x0&&i.x<x1).sort((a,b)=>a.y-b.y),ls=[];
+ci.forEach(i=>{const c=ls[ls.length-1];if(c&&Math.abs(i.y-c.y)<6)c.r.push(i);else ls.push({y:i.y,r:[i]})});
+const mk=[{y:T+30,c:1}];
+ls.map(c=>{c.r.sort((a,b)=>a.x-b.x);return{x:c.r[0].x,y:c.y,s:c.r.map(i=>i.s).join(' ').replace(/\s+/g,' ').trim()}}).filter(l=>l.x<x0+W*.2&&l.y>T).forEach(l=>{let m=l.s.match(/^(\d{1,2})\s*\.(\s|$)/);
+if(m){const n=+m[1];if(n>lastN&&n<=lastN+3){lastN=n;mk.push({y:l.y,k:'q',n})}}else if(m=l.s.match(/^\[\s*(\d{1,2})\s*[^\d\s\]]{1,2}\s*(\d{1,2})\s*\]/))mk.push({y:l.y,k:'p',a:+m[1],b:+m[2]})});
+mk.forEach((m,k)=>{const top=m.c?T:Math.max(0,m.y-30),bot=k+1<mk.length?mk[k+1].y-30:B;if(bot-top<30)return;if(!m.c)last=m;
+const w=x1-x0-4,c=document.createElement('canvas');c.width=w;c.height=bot-top;c.getContext('2d').drawImage(cv,x0+2,top,w,bot-top,0,0,w,bot-top);
+P.push({k:last.k,n:last.n,a:last.a,b:last.b,c,t:it.filter(i=>i.x>=x0&&i.x<x1&&i.y>=top&&i.y<bot).map(i=>i.s).join(' ')})})}}
+const qs={},gs={};P.forEach(x=>{if(x.k=='q')(qs[x.n]=qs[x.n]||[]).push(x);else if(x.k=='p')(gs[x.a+'-'+x.b]=gs[x.a+'-'+x.b]||[]).push(x)});
+const items=[],pgs=[];
+for(const k of Object.keys(gs)){const[a,b]=k.split('-').map(Number);pgs.push({a,b,blob:await stack(gs[k])})}
+for(const n of Object.keys(qs).map(Number).sort((a,b)=>a-b)){const g=pgs.find(x=>n>=x.a&&n<=x.b);items.push({no:n,g:g?g.a+'-'+g.b:'',blob:await stack(qs[n]),cat:classify(sj,qs[n].map(x=>x.t).join(' ')),ans:0})}
+return{items,pgs}}
+
+function crc32(u){const t=crc32.t||(crc32.t=[...Array(256)].map((_,n)=>{let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;return c>>>0}));let r=-1;for(const b of u)r=t[(r^b)&255]^(r>>>8);return(r^-1)>>>0}
+function zipFiles(fs){const enc=new TextEncoder(),parts=[],cd=[],u16=v=>[v&255,v>>8&255],u32=v=>[v&255,v>>8&255,v>>16&255,v>>>24&255];let off=0;
+for(const f of fs){const n=enc.encode(f.name),c=crc32(f.data),s=f.data.length,h=new Uint8Array([0x50,0x4b,3,4,20,0,0,8,0,0,0,0,0x21,0,...u32(c),...u32(s),...u32(s),...u16(n.length),0,0,...n]);
+parts.push(h,f.data);cd.push(new Uint8Array([0x50,0x4b,1,2,20,0,20,0,0,8,0,0,0,0,0x21,0,...u32(c),...u32(s),...u32(s),...u16(n.length),0,0,0,0,0,0,0,0,0,0,0,0,...u32(off),...n]));off+=h.length+s}
+const cs=cd.reduce((a,x)=>a+x.length,0);return new Blob([...parts,...cd,new Uint8Array([0x50,0x4b,5,6,0,0,0,0,...u16(fs.length),...u16(fs.length),...u32(cs),...u32(off),0,0])],{type:'application/zip'})}
+async function saveAll(){try{const fs=[],by={},bin=async b=>new Uint8Array(await b.arrayBuffer()),enc=new TextEncoder();
+for(const e of S.prev){const d=DIR[e.subj],k=exKey(e),o=by[e.subj]=by[e.subj]||{q:[],pg:[]};
+for(const g of e.pgs||[]){const p=`images/${d}/${k}_pg${g.a}-${g.b}.jpg`;fs.push({name:p,data:await bin(g.blob)});o.pg.push({subj:e.subj,kind:e.kind,exam:e.exam,a:g.a,b:g.b,img:p})}
+for(const x of e.items){const id=k+'_'+String(x.no).padStart(2,'0'),p=`images/${d}/${id}.jpg`;fs.push({name:p,data:await bin(x.blob)});o.q.push({id,subj:e.subj,kind:e.kind,exam:e.exam,no:x.no,cat:x.cat,ans:x.ans,g:x.g||'',img:p})}}
+for(const s of Object.keys(by)){const nq=new Set(by[s].q.map(x=>x.id)),np=new Set(by[s].pg.map(x=>x.img));
+const q=[...Q.filter(x=>x.subj==s&&!nq.has(x.id)),...by[s].q].sort((a,b)=>(a.exam>b.exam?1:a.exam<b.exam?-1:a.no-b.no)),pg=[...PG.filter(x=>x.subj==s&&!np.has(x.img)),...by[s].pg];
+fs.push({name:`data/${DIR[s]}.json`,data:enc.encode(JSON.stringify({q,pg}))})}
+dlBlob('gosi-update.zip',zipFiles(fs));say(`ZIP 저장 완료 (${S.prev.reduce((s,e)=>s+e.items.length,0)}문항). 압축을 풀어 저장소의 images/, data/ 폴더에 덮어쓴 뒤 GitHub에 올리세요.`)}catch(e){say('ZIP 만들기 실패: '+(e.message||e))}}
+
+</script></body></html>
