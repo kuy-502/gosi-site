@@ -49,7 +49,8 @@ const nick=()=>USER?((USER.user_metadata&&USER.user_metadata.nickname)||(USER.em
 const isAdmin=()=>!!(USER&&CFG.ADMIN_EMAIL&&(USER.email||'').toLowerCase()===CFG.ADMIN_EMAIL.toLowerCase());
 const shuf=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
 const classify=(subj,t)=>{let b='',m=0;for(const[c,ks]of Object.entries(CAT[subj])){const h=ks.filter(k=>t.includes(k)).length;if(h>m){m=h;b=c}}return b||Object.keys(CAT[subj])[0]};
-const pool=()=>Q.filter(q=>q.subj===S.subj&&(!S.kind||q.kind===S.kind)&&(!S.cats.length||S.cats.includes(q.cat)));
+const maj=c=>String(c||'').split(' · ')[0];
+const pool=()=>Q.filter(q=>q.subj===S.subj&&(!S.kind||q.kind===S.kind)&&(!S.cats.length||S.cats.includes(maj(q.cat))));
 const cnt=s=>Q.filter(q=>q.subj===s).length;
 
 async function loadData(){await Promise.all(SUBS.map(async s=>{try{const r=await fetch('data/'+FILES[s]+'.json',{cache:'no-cache'});if(!r.ok)return;const d=await r.json();Q.push(...d.q);PG.push(...(d.pg||[]))}catch(e){}}))}
@@ -59,7 +60,7 @@ await loadData();render()})();
 
 function filters(){const cs=Object.keys(CAT[S.subj]);return `<div class="row"><select id="fk"><option value="">검정고시+모의고사</option><option ${S.kind=='검정고시'?'selected':''}>검정고시</option><option ${S.kind=='모의고사'?'selected':''}>모의고사</option></select>
 <label class="mu">문항 수 <input type="number" id="fn" min="1" max="60" value="${S.n}" style="width:70px"></label></div>
-<div class="row">${cs.map(c=>`<span class="chip ${S.cats.includes(c)?'on':''}" data-c="${c}">${c}</span>`).join('')}</div>
+<div class="row">${cs.map(c=>`<span class="chip ${S.cats.includes(c)?'on':''}" data-c="${c}">${c} <small>${Q.filter(q=>q.subj===S.subj&&(!S.kind||q.kind===S.kind)&&maj(q.cat)===c).length}</small></span>`).join('')}</div>
 <div class="mu">조건에 맞는 문제 ${pool().length}개 (유형을 고르지 않으면 전체)</div>`}
 function bind(){const k=$('#fk');if(k)k.onchange=()=>{S.kind=k.value;render()};const n=$('#fn');if(n)n.onchange=()=>{S.n=Math.max(1,+n.value||10)};
 document.querySelectorAll('.chip[data-c]').forEach(e=>e.onclick=()=>{const c=e.dataset.c;S.cats=S.cats.includes(c)?S.cats.filter(x=>x!=c):[...S.cats,c];render()})}
@@ -77,8 +78,8 @@ if($('#aup'))$('#aup').onclick=async()=>{const nn=$('#an').value.trim();if(!nn)r
 function render(){
 if(!S.subj&&S.upl){A.innerHTML=topbar()+`<div class="row"><button class="g" id="bk">← 과목 선택</button><h1 style="margin:0">문제 추가 (관리자)</h1></div>`+upView()+`<p class="mu" id="msg">${S.msg}</p>`;$('#bk').onclick=()=>{S.upl=0;S.prev=null;S.msg='';render()};topBind();upBind();return}
 if(!S.subj){A.innerHTML=topbar()+`<h1>검정고시 기출 출제</h1><div class="mu">과목을 선택하세요.</div>${isAdmin()?'<div class="row"><button id="upb">문제 추가 (관리자 전용)</button></div>':''}<div class="grid" style="margin-top:12px">${SUBS.map(s=>`<div class="card sub" data-s="${s}">${s}<small>${cnt(s)}문항</small></div>`).join('')}</div>
-<h2>전체 랭킹</h2><div id="rk" class="card mu">불러오는 중…</div>${SB&&!USER?'<p class="mu">로그인하면 푼 결과가 랭킹에 쌓입니다. (로그인 없이도 풀 수 있어요)</p>':''}`;
-topBind();$('#upb')&&($('#upb').onclick=()=>{S.upl=1;S.msg='';render()});A.querySelectorAll('.sub').forEach(e=>e.onclick=()=>{S.subj=e.dataset.s;S.tab='solve';S.cats=[];render()});rank('#rk');return}
+<h2>과목별 정답률 랭킹</h2><div class="row">${SUBS.map(s=>`<button class="${(S.rs||SUBS[0])==s?'on':'g'}" data-rs="${s}">${s}</button>`).join('')}</div><div id="rk" class="card mu">불러오는 중…</div>${SB&&!USER?'<p class="mu">로그인하면 푼 결과가 랭킹에 쌓입니다. (로그인 없이도 풀 수 있어요)</p>':''}`;
+topBind();$('#upb')&&($('#upb').onclick=()=>{S.upl=1;S.msg='';render()});A.querySelectorAll('.sub').forEach(e=>e.onclick=()=>{S.subj=e.dataset.s;S.tab='solve';S.cats=[];render()});A.querySelectorAll('[data-rs]').forEach(e=>e.onclick=()=>{S.rs=e.dataset.rs;render()});rank('#rk',S.rs||SUBS[0]);return}
 const tabs=[['solve','풀기'],['sheet','문제집 인쇄'],['rank','랭킹']];
 let h=topbar()+`<div class="row"><button class="g" id="bk">← 과목 선택</button><h1 style="margin:0">${S.subj}</h1></div><div class="row">${tabs.map(t=>`<button class="${S.tab==t[0]?'on':'g'}" data-t="${t[0]}">${t[1]}</button>`).join('')}</div>`;
 if(S.tab=='solve')h+=S.quiz?quizView():filters()+`<div class="row"><button id="go">문제 풀기 시작</button></div>`;
@@ -87,7 +88,7 @@ else if(S.tab=='rank')h+=`<div id="rk" class="card mu">불러오는 중…</div>
 A.innerHTML=h+`<p class="mu" id="msg">${S.msg}</p>`;
 topBind();$('#bk').onclick=()=>{S.subj=null;S.quiz=null;S.prev=null;render()};
 A.querySelectorAll('[data-t]').forEach(e=>e.onclick=()=>{S.tab=e.dataset.t;S.quiz=null;S.msg='';render()});
-bind();if($('#go'))$('#go').onclick=start;if($('#mk'))$('#mk').onclick=mkSheet;if($('#dl'))$('#dl').onclick=dlSheet;if(S.tab=='rank')rank('#rk');if(S.quiz)qBind()}
+bind();if($('#go'))$('#go').onclick=start;if($('#mk'))$('#mk').onclick=mkSheet;if($('#dl'))$('#dl').onclick=dlSheet;if(S.tab=='rank')rank('#rk',S.subj);if(S.quiz)qBind()}
 
 function units(n){const ps=shuf(pool()),us=[],seen={};let c=0;
 for(const q of ps){if(c>=n)break;if(q.g){const k=[q.kind,q.exam,q.subj,q.g].join('|');if(seen[k])continue;seen[k]=1;const qs=Q.filter(x=>x.subj===q.subj&&x.kind===q.kind&&x.exam===q.exam&&x.g===q.g).sort((a,b)=>a.no-b.no),[a,b]=q.g.split('-');us.push({pg:PG.find(p=>p.subj===q.subj&&p.kind===q.kind&&p.exam===q.exam&&p.a==a&&p.b==b),qs});c+=qs.length}else{us.push({qs:[q]});c++}}return us}
@@ -101,10 +102,13 @@ function qBind(){const z=S.quiz;A.querySelectorAll('[data-zw]').forEach(b=>b.onc
 if(z.i<z.u.length)A.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const no=+b.dataset.q;if(z.a[no])return;const q=z.u[z.i].qs.find(x=>x.no==no);z.a[no]=+b.dataset.o;if(q.ans&&z.a[no]==q.ans)z.c++;render()});
 $('#nx')&&($('#nx').onclick=()=>{z.i++;z.a={};if(z.i>=z.u.length)saveRank(z);render()})}
 
-async function saveRank(z){try{if(!SB||!USER)return;const n=z.q.filter(x=>x.ans).length;if(!n)return;await SB.rpc('add_score',{dn:Math.min(n,100),dc:Math.min(z.c,n)})}catch(e){}}
-async function rank(sel){const el=$(sel);if(!el)return;if(!SB){el.textContent='로그인/랭킹이 설정되지 않았습니다. (config.js)';return}
-try{const{data,error}=await SB.from('rank').select('name,n,c').order('c',{ascending:false}).limit(10);if(error)throw error;if(!data.length){el.textContent='아직 기록이 없습니다. 로그인하고 문제를 풀면 랭킹에 반영됩니다.';return}
-el.className='card ov';el.innerHTML=`<table><tr><th>순위</th><th>이름</th><th>정답</th><th>푼 문제</th></tr>${data.map((v,i)=>`<tr><td>${i+1}</td><td>${esc(v.name||'익명')}</td><td>${v.c}</td><td>${v.n}</td></tr>`).join('')}</table>`}catch(e){el.textContent='랭킹을 불러오지 못했습니다.'}}
+async function saveRank(z){try{if(!SB||!USER)return;const n=z.q.filter(x=>x.ans).length;if(!n)return;const subj=z.q[0].subj;await SB.rpc('add_subj_score',{sj:subj,dn:Math.min(n,100),dc:Math.min(z.c,n)})}catch(e){}}
+const RMIN=10;
+async function rank(sel,subj){const el=$(sel);if(!el)return;if(!SB){el.textContent='로그인/랭킹이 설정되지 않았습니다. (config.js)';return}
+try{const{data,error}=await SB.from('rank_subj').select('name,n,c').eq('subj',subj).gte('n',RMIN).limit(2000);if(error)throw error;
+const rows=data.map(v=>({...v,p:v.n?v.c/v.n:0})).sort((a,b)=>b.p-a.p||b.n-a.n).slice(0,20);
+if(!rows.length){el.className='card mu';el.textContent=`아직 ${subj} 랭킹이 없습니다. 로그인하고 ${subj} 문제를 ${RMIN}개 이상 풀면 올라갑니다.`;return}
+el.className='card ov';el.innerHTML=`<table><tr><th>순위</th><th>이름</th><th>정답률</th><th>맞힌 문제</th><th>푼 문제</th></tr>${rows.map((v,i)=>`<tr><td>${i+1}</td><td>${esc(v.name||'익명')}</td><td><b>${(v.p*100).toFixed(1)}%</b></td><td>${v.c}</td><td>${v.n}</td></tr>`).join('')}</table><div class="mu" style="margin-top:6px">${subj} 문제를 ${RMIN}개 이상 푼 사람만 순위에 올라갑니다. 정답률이 같으면 많이 푼 사람이 위입니다.</div>`}catch(e){el.className='card mu';el.textContent='랭킹을 불러오지 못했습니다. (Supabase에 supabase.sql 최신 버전을 실행했는지 확인하세요)'}}
 
 function mkPdf(pages){const enc=new TextEncoder(),parts=[],off=[];let len=0;const put=b=>{const u=typeof b=='string'?enc.encode(b):b;parts.push(u);len+=u.length};
 put('%PDF-1.4\n');const n=pages.length,obj=(id,f)=>{off[id]=len;put(id+' 0 obj\n');f();put('\nendobj\n')};
